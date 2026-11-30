@@ -1,4 +1,4 @@
-/* Schreibbot v91 – Arbeitsblatt-Modus: Seite, Bilder und übrigen Text behalten, nur die Schrift in die eigene Handschrift tauschen. */
+/* Schreibbot v98 – Arbeitsblatt-Modus: Seite, Bilder und übrigen Text behalten, nur die Schrift in die eigene Handschrift tauschen. */
 (function (global) {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -71,19 +71,85 @@
     const mask = new Uint8Array(w * h); let n = 0, sr = 0, sg = 0, sb = 0;
     for (let i = 0; i < w * h; i++) {
       const p = i * 4;
-      if (Math.abs(d[p] - bg[0]) + Math.abs(d[p + 1] - bg[1]) + Math.abs(d[p + 2] - bg[2]) > 150) { mask[i] = 1; n++; sr += d[p]; sg += d[p + 1]; sb += d[p + 2]; }
+      if (Math.abs(d[p] - bg[0]) + Math.abs(d[p + 1] - bg[1]) + Math.abs(d[p + 2] - bg[2]) > 150) mask[i] = 1;
+    }
+    // Preserve long, thin worksheet rules and table borders. They often cross the
+    // OCR box and must remain visible after the original letters have been removed.
+    const protectedPixels = new Uint8Array(w * h);
+    const minHorizontalRun = Math.max(18, Math.round(w * 0.58));
+    for (let y = 0; y < h; y++) {
+      let run = 0, longest = 0, start = 0, bestStart = 0;
+      for (let x = 0; x < w; x++) {
+        if (mask[y * w + x]) { if (!run) start = x; run++; if (run > longest) { longest = run; bestStart = start; } }
+        else run = 0;
+      }
+      if (longest >= minHorizontalRun && h <= Math.max(54, w * 0.22)) {
+        for (let x = bestStart; x < bestStart + longest; x++) protectedPixels[y * w + x] = 1;
+      }
+    }
+    const minVerticalRun = Math.max(22, Math.round(h * 0.58));
+    for (let x = 0; x < w; x++) {
+      let run = 0, longest = 0, start = 0, bestStart = 0;
+      for (let y = 0; y < h; y++) {
+        if (mask[y * w + x]) { if (!run) start = y; run++; if (run > longest) { longest = run; bestStart = start; } }
+        else run = 0;
+      }
+      if (longest >= minVerticalRun && w <= Math.max(54, h * 0.22)) {
+        for (let y = bestStart; y < bestStart + longest; y++) protectedPixels[y * w + x] = 1;
+      }
+    }
+    for (let i = 0; i < w * h; i++) {
+      if (protectedPixels[i]) { mask[i] = 0; continue; }
+      if (mask[i]) { const p = i * 4; n++; sr += d[p]; sg += d[p + 1]; sb += d[p + 2]; }
     }
     const m2 = mask.slice();                                   // 1 px verbreitern: Anti-Aliasing-Rand mit entfernen
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!mask[i] && (mask[i - 1] || mask[i + 1] || mask[i - w] || mask[i + w])) m2[i] = 1; }
-    for (let i = 0; i < w * h; i++) if (m2[i]) { const p = i * 4; d[p] = bg[0]; d[p + 1] = bg[1]; d[p + 2] = bg[2]; d[p + 3] = 255; }
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      if (!mask[i] && !protectedPixels[i] && (mask[i - 1] || mask[i + 1] || mask[i - w] || mask[i + w])) m2[i] = 1;
+    }
+    for (let i = 0; i < w * h; i++) if (m2[i] && !protectedPixels[i]) { const p = i * 4; d[p] = bg[0]; d[p + 1] = bg[1]; d[p + 2] = bg[2]; d[p + 3] = 255; }
     ctx.putImageData(img, x0, y0);
     return n > 20 ? `rgb(${Math.round(sr / n * .8)},${Math.round(sg / n * .8)},${Math.round(sb / n * .8)})` : '#1a1a1a';
   }
 
   // ---------- Umwandlung ----------
-  const isPrinted = l => l.recognitionSource !== 'htr-line-crop' || /Tesseract/i.test(l.engine || '');
+  const isPrinted = l => {
+    if (l.printed === true || l.recognitionSource === 'pdf-text-layer' || l.recognitionSource === 'tesseract-line' || /Tesseract/i.test(l.engine || '')) return true;
+    if (l.classificationKnown === true) return l.printed === true;
+    // Without a reliable print/handwriting classifier, preserve unknown black text.
+    // Coloured pen strokes are still safe to treat as handwriting.
+    return !(l.inkColorOnly || l.eraseHue);
+  };
+
+  // Apply the user's corrections to the positioned OCR lines only when the line
+  // structure still matches. That avoids shifting every following line after an edit.
+  function applyReviewedText(result, value, pageCount) {
+    const source = Array.isArray(result?.lineResults) ? result.lineResults : [];
+    const lineResults = source.map(lines => (lines || []).map(line => ({ ...line })));
+    const text = String(value ?? result?.text ?? '').replace(/\r/g, '').trimEnd();
+    const parts = pageCount === 1 ? [text] : text.split(/\n{3,}/);
+    let alignedLines = 0, unalignedPages = 0;
+    if (parts.length !== pageCount) return { lineResults, alignedLines, unalignedPages: pageCount };
+    for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+      const recognized = lineResults[pageIndex] || [];
+      const edited = parts[pageIndex].split(/\n/).map(line => line.trim()).filter(Boolean);
+      if (edited.length !== recognized.length) {
+        if (recognized.length || edited.length) unalignedPages++;
+        continue;
+      }
+      for (let lineIndex = 0; lineIndex < recognized.length; lineIndex++) {
+        if (edited[lineIndex]) {
+          recognized[lineIndex].text = edited[lineIndex];
+          alignedLines++;
+        }
+      }
+      lineResults[pageIndex] = recognized;
+    }
+    return { lineResults, alignedLines, unalignedPages };
+  }
+
   async function convert(canvases, lineResults, o) {
-    const pages = canvases.map((_, i) => (lineResults[i] || []).filter(l => String(l.text || '').trim() && [l.left, l.top, l.right, l.bottom].every(Number.isFinite)).map(l => ({ ...l, text: String(l.text).trim(), printed: isPrinted(l) })));
+    const pages = canvases.map((_, i) => (lineResults[i] || []).filter(l => String(l.text || '').trim() && [l.left, l.top, l.right, l.bottom].every(Number.isFinite) && l.right - l.left >= 4 && l.bottom - l.top >= 4).map(l => ({ ...l, text: String(l.text).trim(), printed: isPrinted(l) })));
     const all = pages.flat();
     if (o.smart) {
       const vocab = buildVocab(all, o.known);
@@ -152,8 +218,9 @@
       const last = global.__schreibbotLastImport; if (!last) return;
       run.disabled = true; out.replaceChildren(); say('Arbeitsblatt wird in deiner Handschrift neu gesetzt …', 'working');
       try {
-        const res = await convert(last.canvases, last.result.lineResults || [], { mode: $('hwWsMode').value, smart: $('hwWsSmart').checked, scale: (Number($('hwWsScale').value) || 100) / 100, draw: opts.drawHandwritingLine, known: opts.knownWords ? opts.knownWords() : [], ai: opts.aiCorrect });
-        if (!res.done) { say('Für diese Auswahl wurden keine Zeilen mit Position gefunden. Wähle „Handschrift + gedruckter Text“ oder nutze oben „Neuer Text“.', 'error'); return; }
+        const reviewed = applyReviewedText(last.result, $('handwritingImportText')?.value, last.canvases.length);
+        const res = await convert(last.canvases, reviewed.lineResults, { mode: $('hwWsMode').value, smart: $('hwWsSmart').checked, scale: (Number($('hwWsScale').value) || 100) / 100, draw: opts.drawHandwritingLine, known: opts.knownWords ? opts.knownWords() : [], ai: opts.aiCorrect });
+        if (!res.done) { say('Für diese Auswahl wurden keine passenden Zeilen umgewandelt. Wenn die Zusatz-OCR nicht verfügbar war, wähle testweise „Handschrift + gedruckter Text“; andernfalls prüfe die Vorlage oder starte die Erkennung erneut.', 'error'); return; }
         const pdf = pdfFromCanvases(res.canvases), file = new File([pdf], 'arbeitsblatt-meine-handschrift.pdf', { type: 'application/pdf' });
         const strip = document.createElement('div'); strip.className = 'hwStrip'; res.canvases.forEach(c => strip.appendChild(c));
         const bar = document.createElement('div'); bar.className = 'hwExportBar';
@@ -165,10 +232,11 @@
         res.canvases.forEach((c, i) => pngBar.appendChild(button('⬇ Seite ' + (i + 1), 'secondary', () => c.toBlob(b => b && save(b, 'arbeitsblatt-seite-' + (i + 1) + '.png'), 'image/png'))));
         const tip = document.createElement('p'); tip.textContent = 'GoodNotes: Importieren → PDF · Samsung Notes: Hinzufügen → PDF';
         out.append(strip, bar, more, tip);
-        say(res.done + ' von ' + res.total + ' Zeilen umgewandelt, ' + res.fixed + ' smart korrigiert. Bilder und der übrige Text blieben unverändert.', 'success');
+        const reviewInfo = reviewed.unalignedPages ? ' · ' + reviewed.unalignedPages + ' Seite(n) konnten wegen geänderter Zeilenumbrüche nicht positionsgenau übernommen werden' : ' · ' + reviewed.alignedLines + ' geprüfte Zeilen übernommen';
+        say(res.done + ' von ' + res.total + ' Zeilen umgewandelt, ' + res.fixed + ' smart korrigiert' + reviewInfo + '. Bilder und der übrige Text blieben erhalten.', reviewed.unalignedPages ? 'working' : 'success');
       } catch (e) { console.error(e); say(e?.message || 'Umwandlung fehlgeschlagen.', 'error'); }
       finally { run.disabled = !global.__schreibbotLastImport; }
     });
   }
-  global.SchreibbotWorksheet = { init, convert, correctLine, buildVocab, pdfFromCanvases };
+  global.SchreibbotWorksheet = { init, convert, correctLine, buildVocab, applyReviewedText, pdfFromCanvases };
 })(window);
