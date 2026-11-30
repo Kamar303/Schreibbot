@@ -1,4 +1,4 @@
-/* Schreibbot v98 – Arbeitsblatt-Modus: Seite, Bilder und übrigen Text behalten, nur die Schrift in die eigene Handschrift tauschen. */
+/* Schreibbot v99 – Arbeitsblatt-Modus: Seite, Bilder und übrigen Text behalten, nur die Schrift in die eigene Handschrift tauschen. */
 (function (global) {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -114,12 +114,35 @@
 
   // ---------- Umwandlung ----------
   const isPrinted = l => {
-    if (l.printed === true || l.recognitionSource === 'pdf-text-layer' || l.recognitionSource === 'tesseract-line' || /Tesseract/i.test(l.engine || '')) return true;
-    if (l.classificationKnown === true) return l.printed === true;
-    // Without a reliable print/handwriting classifier, preserve unknown black text.
-    // Coloured pen strokes are still safe to treat as handwriting.
-    return !(l.inkColorOnly || l.eraseHue);
+    const source = String(l?.recognitionSource || '');
+    // Explicit line-level classification has priority over the engine name. A
+    // Tesseract-assisted HTR crop can still be handwriting when the classifier
+    // says printed:false.
+    if (l?.printed === true || source === 'pdf-text-layer' || source === 'tesseract-line') return true;
+    if (l?.classificationKnown === true) return l.printed === true;
+    // The German HTR model only adds handwriting-candidate crops here. If no
+    // print classifier was available, let those candidates use the handwriting
+    // path instead of silently treating every black handwritten line as print.
+    if (source === 'htr-line-crop') return false;
+    if (l?.inkColorOnly || l?.eraseHue) return false;
+    // Legacy Tesseract-only results have no separate classification metadata.
+    if (/Tesseract/i.test(l?.engine || '')) return true;
+    // Unknown black text from older import paths remains protected by default.
+    return true;
   };
+
+  const finiteCoordinate = value => value !== null && value !== undefined
+    && String(value).trim() !== '' && Number.isFinite(Number(value));
+  function readLineBounds(line) {
+    const box = line?.bbox || line?.bounds || line || {};
+    const left = line?.left ?? box.left ?? box.x0;
+    const top = line?.top ?? box.top ?? box.y0;
+    const right = line?.right ?? box.right ?? box.x1;
+    const bottom = line?.bottom ?? box.bottom ?? box.y1;
+    if (![left, top, right, bottom].every(finiteCoordinate)) return null;
+    const bounds = { left: Number(left), top: Number(top), right: Number(right), bottom: Number(bottom) };
+    return bounds.right - bounds.left >= 4 && bounds.bottom - bounds.top >= 4 ? bounds : null;
+  }
 
   // Apply the user's corrections to the positioned OCR lines only when the line
   // structure still matches. That avoids shifting every following line after an edit.
@@ -149,8 +172,19 @@
   }
 
   async function convert(canvases, lineResults, o) {
-    const pages = canvases.map((_, i) => (lineResults[i] || []).filter(l => String(l.text || '').trim() && [l.left, l.top, l.right, l.bottom].every(Number.isFinite) && l.right - l.left >= 4 && l.bottom - l.top >= 4).map(l => ({ ...l, text: String(l.text).trim(), printed: isPrinted(l) })));
+    let inputLines = 0, rejectedLines = 0;
+    const pages = canvases.map((_, i) => {
+      const candidates = Array.isArray(lineResults?.[i]) ? lineResults[i] : [];
+      inputLines += candidates.length;
+      return candidates.map(line => {
+        const bounds = readLineBounds(line);
+        if (!bounds || !String(line?.text || '').trim()) { rejectedLines++; return null; }
+        return { ...line, ...bounds, text: String(line.text).trim(), printed: isPrinted(line) };
+      }).filter(Boolean);
+    });
     const all = pages.flat();
+    const handwritingCount = all.filter(line => !line.printed).length;
+    const printedCount = all.length - handwritingCount;
     if (o.smart) {
       const vocab = buildVocab(all, o.known);
       all.forEach(l => { l.original = l.text; l.text = correctLine(l.text, l.confidence, vocab); });
@@ -171,7 +205,11 @@
       }
       return c;
     });
-    return { canvases: out, done, fixed, total: all.length };
+    return {
+      canvases: out, done, fixed, total: all.length, inputLines, rejectedLines,
+      handwritingCount, printedCount,
+      positioned: all.length
+    };
   }
 
   // ---------- Minimaler PDF-Writer (JPEG-Seiten) ----------
@@ -220,7 +258,18 @@
       try {
         const reviewed = applyReviewedText(last.result, $('handwritingImportText')?.value, last.canvases.length);
         const res = await convert(last.canvases, reviewed.lineResults, { mode: $('hwWsMode').value, smart: $('hwWsSmart').checked, scale: (Number($('hwWsScale').value) || 100) / 100, draw: opts.drawHandwritingLine, known: opts.knownWords ? opts.knownWords() : [], ai: opts.aiCorrect });
-        if (!res.done) { say('Für diese Auswahl wurden keine passenden Zeilen umgewandelt. Wenn die Zusatz-OCR nicht verfügbar war, wähle testweise „Handschrift + gedruckter Text“; andernfalls prüfe die Vorlage oder starte die Erkennung erneut.', 'error'); return; }
+        if (!res.done) {
+          if (!res.positioned) {
+            say('Die Erkennung hat ' + (res.inputLines || 0) + ' Textzeile(n) geliefert, aber keine davon hat gültige Seitenpositionen. Bitte starte „Handschrift erkennen“ erneut. Bei einer PDF kann „Neuer Text“ den erkannten Text trotzdem übernehmen.', 'error');
+          } else if ($('hwWsMode').value === 'hand' && !res.handwritingCount) {
+            say(res.positioned + ' positionierte Zeile(n) wurden erkannt, aber keine als Handschrift eingestuft. Prüfe die Vorlage oder wähle „Handschrift + gedruckter Text“, wenn wirklich beide Textarten ersetzt werden sollen.', 'error');
+          } else if ($('hwWsMode').value === 'print' && !res.printedCount) {
+            say(res.positioned + ' positionierte Zeile(n) wurden erkannt, aber keine als Drucktext eingestuft. Wähle „Handschrift + gedruckter Text“, wenn beide Textarten ersetzt werden sollen.', 'error');
+          } else {
+            say('Es wurden ' + res.positioned + ' Zeile(n) mit Positionen erkannt, aber keine passende Zeile für diese Auswahl gefunden. Prüfe die Erkennungsart und die Vorlage.', 'error');
+          }
+          return;
+        }
         const pdf = pdfFromCanvases(res.canvases), file = new File([pdf], 'arbeitsblatt-meine-handschrift.pdf', { type: 'application/pdf' });
         const strip = document.createElement('div'); strip.className = 'hwStrip'; res.canvases.forEach(c => strip.appendChild(c));
         const bar = document.createElement('div'); bar.className = 'hwExportBar';
@@ -233,7 +282,7 @@
         const tip = document.createElement('p'); tip.textContent = 'GoodNotes: Importieren → PDF · Samsung Notes: Hinzufügen → PDF';
         out.append(strip, bar, more, tip);
         const reviewInfo = reviewed.unalignedPages ? ' · ' + reviewed.unalignedPages + ' Seite(n) konnten wegen geänderter Zeilenumbrüche nicht positionsgenau übernommen werden' : ' · ' + reviewed.alignedLines + ' geprüfte Zeilen übernommen';
-        say(res.done + ' von ' + res.total + ' Zeilen umgewandelt, ' + res.fixed + ' smart korrigiert' + reviewInfo + '. Bilder und der übrige Text blieben erhalten.', reviewed.unalignedPages ? 'working' : 'success');
+        say(res.done + ' von ' + res.total + ' erkannten Zeilen umgewandelt (' + res.handwritingCount + ' Handschrift, ' + res.printedCount + ' Drucktext), ' + res.fixed + ' smart korrigiert' + reviewInfo + '. Bilder und der übrige Text blieben erhalten.', reviewed.unalignedPages ? 'working' : 'success');
       } catch (e) { console.error(e); say(e?.message || 'Umwandlung fehlgeschlagen.', 'error'); }
       finally { run.disabled = !global.__schreibbotLastImport; }
     });

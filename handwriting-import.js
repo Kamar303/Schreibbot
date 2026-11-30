@@ -971,7 +971,7 @@
           const confidenceNote = lastConfidence != null && lastConfidence < 72 ? ' · bitte besonders sorgfältig prüfen' : '';
           const layoutInfo = Number.isFinite(Number(result.lineCount)) ? ' · ' + result.lineCount + ' Zeilen mit Position erkannt' : '';
           const modelNote = result.handwritingRecognitionAvailable === false ? ' · Handschriftmodell nicht verfügbar; die Ersatz-OCR erkennt vor allem Druckschrift' : '';
-          const printNote = result.handwritingRecognitionAvailable !== false && result.printClassificationAvailable === false ? ' · Druck-/Handschrift-Trennung eingeschränkt; unbekannte schwarze Zeilen werden vorsichtshalber nicht automatisch ersetzt' : '';
+          const printNote = result.handwritingRecognitionAvailable !== false && result.printClassificationAvailable === false ? ' · Druck-/Handschrift-Trennung eingeschränkt; kontrolliere schwarze Druckzeilen vor dem Umwandeln besonders sorgfältig' : '';
           setStatus(status, canvases.length + ' Seite(n) verarbeitet · Quelle: ' + loaded.name + methodInfo + layoutInfo + confidence + confidenceNote + modelNote + printNote + '. Erkannte Wörter kannst du im Textfeld direkt verbessern.', 'success');
           applyButton.disabled = false; createButton.disabled = false;
         }
