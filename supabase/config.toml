@@ -9,8 +9,3 @@ verify_jwt = false
 # Called only by the scheduled GitHub workflow using the server-only apikey.
 verify_jwt = false
 
-[functions.worksheet-ai-correct]
-# The function verifies the actual Supabase user session through /auth/v1/user.
-# verify_jwt is disabled so current sb_publishable/sb_secret key projects work;
-# calls without a valid user session are rejected by the handler itself.
-verify_jwt = false
