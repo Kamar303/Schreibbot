@@ -778,7 +778,7 @@ body.casino-theme .slotStreakUpgrade{background:linear-gradient(145deg,#2d243b,#
 @media(max-width:700px){#onlineClosePublicLobby,#slfClosePublicLobby,#dubClosePublicRoom{flex:1 1 100%}.slotBankDetails>summary{min-height:70px;padding:10px 12px}}
 </style>
 <div class="handwritingImportPanel" id="handwritingImportPanel">
-  <div class="handwritingImportHead"><div class="handwritingImportIcon" aria-hidden="true">↻</div><div><h3>Dokument in meine Handschrift umwandeln</h3><p>GoodNotes, Samsung Notes, PDF oder Foto hochladen – Schreibbot erkennt die Wörter und schreibt sie in deiner eigenen Handschrift neu. Alles läuft nur in deinem Browser.</p></div></div>
+  <div class="handwritingImportHead"><div class="handwritingImportIcon" aria-hidden="true">↻</div><div><h3>Dokument in meine Handschrift umwandeln</h3><p>GoodNotes, Samsung Notes, PDF oder Foto hochladen – die Erkennung und Handschrift-Umwandlung laufen lokal. Optional kann eine KI nur den erkannten Text korrigieren.</p></div></div>
   <section class="hwStep"><h4 class="hwStepHead"><span class="hwStepNum">1</span>Datei auswählen</h4>
     <div class="handwritingImportControls"><label class="fileBtn">📂 Datei auswählen<input id="handwritingImportFile" type="file" accept=".goodnotes,.goodnotes.zip,.sdocx,.pdf,.png,.jpg,.jpeg,.webp,.bmp,application/pdf,image/*"></label><span class="handwritingImportFileName" id="handwritingImportFileName">Noch keine Datei ausgewählt</span></div>
   </section>
@@ -793,10 +793,12 @@ body.casino-theme .slotStreakUpgrade{background:linear-gradient(145deg,#2d243b,#
       <label class="is-active"><input type="radio" name="hwFlow" value="sheet" checked><b>📄 Arbeitsblatt</b>Seite, Bilder und Layout bleiben – nur die Schrift wird deine.</label>
       <label><input type="radio" name="hwFlow" value="text"><b>✍️ Neuer Text</b>Der Text wird frei neu gesetzt – für GoodNotes, Samsung Notes, PDF oder PNG.</label>
     </div>
-    <div class="handwritingImportReview" id="handwritingImportReview" hidden><label for="handwritingImportText">Erkannten Text kontrollieren – Fehler hier direkt verbessern</label><textarea id="handwritingImportText" spellcheck="true" placeholder="Hier erscheint der erkannte Text …"></textarea><p class="handwritingImportReviewHint">Für die genaue Arbeitsblatt-Umwandlung möglichst Zeilenumbrüche beibehalten. Zwischen verschiedenen Seiten stehen drei Zeilenumbrüche. Du kannst erkannte Wörter direkt verbessern, bevor sie in deiner Handschrift erscheinen.</p></div>
+    <div class="handwritingImportReview" id="handwritingImportReview" hidden><label for="handwritingImportText">Erkannten Text kontrollieren – Fehler hier direkt verbessern</label><textarea id="handwritingImportText" spellcheck="true" placeholder="Hier erscheint der erkannte Text …"></textarea><p class="handwritingImportReviewHint">Für die genaue Arbeitsblatt-Umwandlung möglichst Zeilenumbrüche beibehalten. Zwischen verschiedenen Seiten stehen drei Zeilenumbrüche. Du kannst erkannte Wörter direkt verbessern, bevor sie in deiner Handschrift erscheinen. Nach einer erfolgreichen KI-Prüfung wird der korrigierte Text hier zur Kontrolle angezeigt.</p></div>
     <div class="hwFlow" id="hwFlowSheet">
       <div class="handwritingImportSettings"><div><label for="hwWsMode">Was soll in meine Handschrift?</label><select id="hwWsMode"><option value="hand" selected>Nur Handschrift</option><option value="print">Nur gedruckter Text</option><option value="all">Handschrift + gedruckter Text</option></select></div><div><label for="hwWsScale">Schriftgröße (%)</label><input id="hwWsScale" type="number" min="50" max="160" value="100" inputmode="numeric" style="width:100%;padding:10px;border:1px solid #cbd8e8;border-radius:9px;font:inherit;font-size:12px"></div></div>
-      <label class="hwCheck"><input type="checkbox" id="hwWsSmart" checked> Smarte Wortkorrektur (z. B. „hal“ → „Hallo“)</label>
+      <label class="hwCheck"><input type="checkbox" id="hwWsSmart" checked> Lokale smarte Wortkorrektur (Wörterbuch + eigene Wörter)</label>
+      <label class="hwCheck"><input type="checkbox" id="hwWsAi"> Optionale KI-Textkorrektur (nur ausgewählte erkannte Textzeilen)</label>
+      <p class="tiny" style="margin:4px 0 10px">Nur wenn du diese Option aktivierst, werden die ausgewählten erkannten Textzeilen über Schreibbots Supabase-Funktion an OpenAI gesendet. Bilder, PDFs, Handschrift-Proben und Seitenkoordinaten bleiben auf deinem Gerät. Die KI korrigiert nur klare Erkennungsfehler und löst keine Aufgaben. Erfordert einen externen API-Schlüssel; je nach Anbieter können Kosten entstehen. Maximal 12 Prüfungen pro Nutzer und 120 insgesamt innerhalb von 24 Stunden; bis zu 90 Zeilen je Prüfung.</p>
       <div class="handwritingImportControls" style="margin-top:10px"><button class="success" id="hwWsRun" type="button" disabled>Arbeitsblatt umwandeln</button></div>
       <div class="handwritingImportStatus" id="hwWsStatus" role="status" aria-live="polite">Bilder und der übrige Text bleiben an ihrer Stelle.</div>
       <div id="hwWsOut"></div>
@@ -806,7 +808,7 @@ body.casino-theme .slotStreakUpgrade{background:linear-gradient(145deg,#2d243b,#
       <div class="handwritingImportActions"><button class="secondary" id="handwritingImportApply" type="button" disabled>Nur in den Editor übernehmen</button><button class="success" id="handwritingImportCreate" type="button" disabled>Umwandeln &amp; Datei erstellen</button></div>
     </div>
   </section>
-  <details class="hwMore"><summary>Datenschutz &amp; Hinweise</summary><p class="handwritingImportPrivacy">Datenschutz: Deine Datei und der erkannte Text werden nicht an Schreibbot hochgeladen. Deine Dokumente werden lokal im Browser verarbeitet und nicht zu Schreibbot hochgeladen. Für deutsche Handschrift wird beim ersten Start ein Handschriftmodell (ca. 10 MB) geladen und auf deinem Gerät zwischengespeichert. Die Erkennung ist auf moderne deutsche Schreibschrift ausgelegt; bei Druckschrift oder nicht unterstützten Sprachen nutzt Schreibbot die Standard-OCR als Ersatz. Eine kurze Textkontrolle bleibt wichtig.</p></details>
+  <details class="hwMore"><summary>Datenschutz &amp; Hinweise</summary><p class="handwritingImportPrivacy">Datenschutz: Deine Datei, Scanbilder und Handschrift-Proben bleiben lokal im Browser und werden nicht zu Schreibbot hochgeladen. Standardmäßig bleibt auch der erkannte Text lokal. Nur wenn du ausdrücklich „Optionale KI-Textkorrektur“ aktivierst, werden die ausgewählten Textzeilen an OpenAI gesendet; Bilder und Positionsdaten werden nicht übertragen. Für deutsche Handschrift wird beim ersten Start ein Handschriftmodell (ca. 10 MB) geladen und auf deinem Gerät zwischengespeichert. Die Erkennung ist auf moderne deutsche Schreibschrift ausgelegt; bei Druckschrift oder nicht unterstützten Sprachen nutzt Schreibbot die Standard-OCR als Ersatz. Eine kurze Textkontrolle bleibt wichtig.</p></details>
 </div><p class="sub">„✍️ Eigene Handschrift“ verwendet dein gespeichertes Profil. Bei den anderen Schriftarten wird derselbe Text automatisch passend auf dem Papier gesetzt.</p>
 <textarea id="text" placeholder="Hier deinen gesamten Text eingeben …">Hallo! Das ist meine eigene Handschrift.
 Ich kann Text tippen und ihn sauber auf liniertes Papier setzen.</textarea>
@@ -877,7 +879,7 @@ Apple-Notes-Export: Die Markdown-Datei enthält den editierbaren Text und die Te
 </section>
 <section class="card"><div class="title">Vorschau</div><p class="sub">Alle Seiten entstehen automatisch aus deinem einen Textfeld. Wische auf dem Blatt nach links oder rechts oder nutze die Pfeile darunter. <strong id="outputPageCount">1 Ausgabeseite</strong> · scharfe Vorschau, hochauflösender PNG-Export</p><div class="preview" id="paperPreview" aria-label="Horizontale Seitenvorschau"><div class="paperTrack" id="paperTrack"><div class="paperSlide"><canvas id="paper" class="paper" width="1240" height="1754" aria-label="Vorschau Papierseite 1"></canvas></div></div></div><div class="pageNavigation" id="pageNavigation" aria-label="Seiten-Navigation"><button type="button" class="secondary" id="prevPreviewPage" aria-label="Vorherige Seite" disabled>← Zurück</button><span class="pageCount" id="previewPageLabel">Seite 1 von 1</span><button type="button" class="secondary" id="nextPreviewPage" aria-label="Nächste Seite" disabled>Weiter →</button></div></section>
 </div>
-<section class="security"><div class="item"><b>🔒 Lokal</b><span>Text, Buchstaben, Wörter, Einstellungen und Scanbilder bleiben in der App bzw. im Browser auf diesem Gerät.</span></div><div class="item"><b>🚫 Keine eingebauten Tracker</b><span>Keine Analytics-Skripte, keine Werbe-SDKs und keine an einen Server gesendeten Handschrift-Daten.</span></div><div class="item"><b>🧹 Löschen</b><span>Profil und gespeicherte Wörter können jederzeit komplett gelöscht werden; Browser-Speicher lässt sich zusätzlich über die Geräteeinstellungen löschen.</span></div></section>
+<section class="security"><div class="item"><b>🔒 Lokal</b><span>Text, Buchstaben, Wörter, Einstellungen und Scanbilder bleiben in der App bzw. im Browser auf diesem Gerät.</span></div><div class="item"><b>🚫 Keine eingebauten Tracker</b><span>Keine Analytics-Skripte oder Werbe-SDKs. Originalbilder bleiben lokal; nur bei aktivierter KI-Korrektur werden ausgewählte erkannte Textzeilen extern verarbeitet.</span></div><div class="item"><b>🧹 Löschen</b><span>Profil und gespeicherte Wörter können jederzeit komplett gelöscht werden; Browser-Speicher lässt sich zusätzlich über die Geräteeinstellungen löschen.</span></div></section>
 <section class="card setup" id="training">
 <div class="setupTop"><div><div class="title">Deine Handschrift speichern</div><p class="sub">Du kannst im Zeichenfeld <strong>an jeder Stelle</strong> schreiben. Leere Ränder werden entfernt, die Form bleibt proportional und wird danach an die Grundlinie angepasst.</p></div><div class="progress" id="progress">0 gespeichert</div></div>
 <div class="modeRow"><button type="button" class="modeBtn active" id="letterMode">Buchstaben speichern</button><button type="button" class="modeBtn" id="wordMode">Wörter speichern</button></div>
@@ -892,7 +894,7 @@ Apple-Notes-Export: Die Markdown-Datei enthält den editierbaren Text und die Te
 <div class="helpBox"><strong>So wird dein H-A-L-L-O wirklich zu „Hallo“</strong><br><br>1. Unten „Hallo“ eingeben.<br>2. H auswählen und H schreiben.<br>3. A auswählen und A schreiben.<br>4. Dasselbe für L, L und O.<br>5. Oben „Hallo“ eintippen und <strong>✍️ Eigene Handschrift</strong> wählen.<br><br>In <strong>Schreibschrift</strong> setzt die Website die Buchstaben auf dieselbe Grundlinie und zeichnet saubere Verbindungsstücke. Mit einem gespeicherten ganzen Wort ist der Übergang noch originalgetreuer.</div>
 </div>
 <div class="actions"><button class="primary" id="demoProfile">Demo-Profil einsetzen</button><button class="danger" id="resetProfile">Gesamtes Profil löschen</button></div>
-<div class="securityNote"><strong>Technik & Sicherheit:</strong> Die Seite hat keine externen JavaScript-Bibliotheken. Deine Zeichnungen und Scanbilder werden nicht an den Besucherzähler gesendet. Für die zentrale Besucherzahl wird ausschließlich eine einfache Zähler-Anfrage an den dafür benannten externen Zählerdienst verwendet.</div>
+<div class="securityNote"><strong>Technik & Sicherheit:</strong> Deine Zeichnungen und Scanbilder werden nicht an den Besucherzähler gesendet. Die Arbeitsblatt-Erkennung bleibt lokal. Nur wenn du die optionale KI-Textkorrektur aktivierst, werden die ausgewählten erkannten Textzeilen an OpenAI übermittelt; Bilder und Positionsdaten bleiben auf deinem Gerät.</div>
 <div class="scanner" id="scanner">
   <div class="title">Handschrift scannen</div><p class="sub">Du kannst die gleichen Zeichen auch von einer Papier-Vorlage übernehmen. Der Scanner ordnet jede Zelle einem bekannten Zeichen zu, entfernt Vorlage-Linien und normalisiert die echte Tintenfläche.</p>
   <div class="scannerGrid"><div><div class="scanControls"><button class="secondary" id="downloadTemplate" type="button">🧾 Scan-Vorlage</button><label class="fileBtn">📷 Foto aufnehmen<input id="scanCamera" type="file" accept="image/*" capture="environment"></label><label class="fileBtn">🖼️ Bild hochladen<input id="scanUpload" type="file" accept="image/*"></label><button class="primary" id="runScan" type="button" disabled>Handschrift scannen</button></div><div class="scanStatus" id="scanStatus">Vorlage herunterladen, ausfüllen, möglichst gerade fotografieren und dann scannen.</div><div class="scanProgress" id="scanProgress"></div><div class="scanPreview" id="scanPreview"><img id="scanImage" alt="Hochgeladene Scan-Vorlage"></div></div>
@@ -2803,7 +2805,29 @@ function drawHandwritingLineForWorksheet(ctx,text,x,baseline,size,ink,maxWidth){
   });
   return{width:cx-x,size:s};
 }
-if(window.SchreibbotWorksheet){window.SchreibbotWorksheet.init({drawHandwritingLine:drawHandwritingLineForWorksheet,download:(blob,name)=>downloadBlobFallback(blob,name),knownWords:()=>Object.keys(profile.words||{})});}
+async function correctWorksheetLinesWithAI(lines){
+  if(!Array.isArray(lines)||!lines.length)return[];
+  if(!feedbackConfigured())throw new Error('Die Supabase-Verbindung ist nicht eingerichtet.');
+  const session=await ensureFeedbackSession();
+  const response=await fetch(feedbackUrl()+'/functions/v1/worksheet-ai-correct',{
+    method:'POST',
+    headers:{apikey:FEEDBACK_SUPABASE_ANON_KEY.trim(),Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+    body:JSON.stringify({lines}),
+    cache:'no-store'
+  });
+  let data=null;try{data=await response.json()}catch{}
+  if(!response.ok){
+    const code=String(data?.error||'');
+    if(response.status===404||code==='AI_NOT_CONFIGURED')throw new Error('KI-Funktion oder API-Schlüssel ist noch nicht eingerichtet.');
+    if(response.status===401)throw new Error('Anmeldung fehlgeschlagen. Aktiviere in Supabase Anonymous Sign-Ins und lade die Seite neu.');
+    if(response.status===429)throw new Error(data?.message||'KI-Limit erreicht.');
+    if(code==='QUOTA_CHECK_FAILED')throw new Error('Das SQL-Setup für das KI-Tageslimit fehlt noch. Führe supabase_worksheet_ai_quota.sql im Supabase SQL Editor aus.');
+    throw new Error(data?.message||'KI-Dienst antwortete mit HTTP '+response.status+'.');
+  }
+  if(!Array.isArray(data?.lines)||data.lines.length!==lines.length)throw new Error('Die KI-Antwort passt nicht zur ursprünglichen Zeilenanzahl.');
+  return data.lines;
+}
+if(window.SchreibbotWorksheet){window.SchreibbotWorksheet.init({drawHandwritingLine:drawHandwritingLineForWorksheet,download:(blob,name)=>downloadBlobFallback(blob,name),knownWords:()=>Object.keys(profile.words||{}),aiCorrect:correctWorksheetLinesWithAI});}
 setAppDownloads(null);installApkDownloadHandler();initPrivacyGate();renderFeedbackList();applyPrefs();restoreTextPages();updateLabels();updatePenThicknessLabel();updateDrawInputHint();syncWritingModeButtons();updateVariantInfo('A');makeGrid();updateSavedWords();updateTargets();selectChar('A');renderPaper();updateScrollButton();
 })();
 </script>

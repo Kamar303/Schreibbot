@@ -1,4 +1,4 @@
-/* Schreibbot v99 – Arbeitsblatt-Modus: Seite, Bilder und übrigen Text behalten, nur die Schrift in die eigene Handschrift tauschen. */
+/* Schreibbot v100 – Arbeitsblatt-Modus: Seite, Bilder und übrigen Text behalten, nur die Schrift in die eigene Handschrift tauschen. */
 (function (global) {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -115,21 +115,26 @@
   // ---------- Umwandlung ----------
   const isPrinted = l => {
     const source = String(l?.recognitionSource || '');
-    // Explicit line-level classification has priority over the engine name. A
-    // Tesseract-assisted HTR crop can still be handwriting when the classifier
-    // says printed:false.
-    if (l?.printed === true || source === 'pdf-text-layer' || source === 'tesseract-line') return true;
-    if (l?.classificationKnown === true) return l.printed === true;
-    // The German HTR model only adds handwriting-candidate crops here. If no
-    // print classifier was available, let those candidates use the handwriting
-    // path instead of silently treating every black handwritten line as print.
+    // A known per-line classifier result always wins, including for Tesseract
+    // fallback lines. This prevents a handwriting line from being reclassified
+    // as print merely because Tesseract supplied its transcript.
+    if (source === 'pdf-text-layer') return true;
+    if (l?.classificationKnown === true) return l?.printed === true;
+    if (l?.printed === true) return true;
+    // The HTR segmenter only emits handwriting candidates. If no independent
+    // print classifier was available, keep those candidates on the handwriting
+    // path rather than silently treating every dark line as printed text.
     if (source === 'htr-line-crop') return false;
     if (l?.inkColorOnly || l?.eraseHue) return false;
-    // Legacy Tesseract-only results have no separate classification metadata.
-    if (/Tesseract/i.test(l?.engine || '')) return true;
-    // Unknown black text from older import paths remains protected by default.
+    // Tesseract-only fallback has no independent handwriting classifier.
+    if (source === 'tesseract-line' || /Tesseract/i.test(l?.engine || '')) return true;
+    // Unknown legacy black text remains protected by default.
     return true;
   };
+
+  const isSelectedForMode = (line, mode) => mode === 'all'
+    || (mode === 'hand' && !line.printed)
+    || (mode === 'print' && line.printed);
 
   const finiteCoordinate = value => value !== null && value !== undefined
     && String(value).trim() !== '' && Number.isFinite(Number(value));
@@ -176,39 +181,77 @@
     const pages = canvases.map((_, i) => {
       const candidates = Array.isArray(lineResults?.[i]) ? lineResults[i] : [];
       inputLines += candidates.length;
+      const page = canvases[i];
       return candidates.map(line => {
         const bounds = readLineBounds(line);
         if (!bounds || !String(line?.text || '').trim()) { rejectedLines++; return null; }
-        return { ...line, ...bounds, text: String(line.text).trim(), printed: isPrinted(line) };
+        // Clamp OCR coordinates to the actual page; malformed/out-of-range boxes
+        // must not erase or draw outside the page canvas.
+        const clipped = {
+          left: Math.max(0, Math.min(page.width, bounds.left)),
+          top: Math.max(0, Math.min(page.height, bounds.top)),
+          right: Math.max(0, Math.min(page.width, bounds.right)),
+          bottom: Math.max(0, Math.min(page.height, bounds.bottom))
+        };
+        if (clipped.right - clipped.left < 4 || clipped.bottom - clipped.top < 4) { rejectedLines++; return null; }
+        return { ...line, ...clipped, text: String(line.text).trim(), printed: isPrinted(line) };
       }).filter(Boolean);
     });
     const all = pages.flat();
     const handwritingCount = all.filter(line => !line.printed).length;
     const printedCount = all.length - handwritingCount;
+
+    // Preserve the original transcript to count all changes (local and remote).
+    all.forEach(line => { line.original = line.text; });
     if (o.smart) {
       const vocab = buildVocab(all, o.known);
-      all.forEach(l => { l.original = l.text; l.text = correctLine(l.text, l.confidence, vocab); });
-      if (typeof o.ai === 'function') { // optional: eigener KI-Endpunkt, bekommt alle Zeilen und gibt korrigierte Zeilen zurück
-        try { const fixed = await o.ai(all.map(l => l.text)); if (Array.isArray(fixed) && fixed.length === all.length) all.forEach((l, i) => { if (typeof fixed[i] === 'string' && fixed[i].trim()) l.text = fixed[i].trim(); }); } catch (e) { console.warn('KI-Korrektur nicht erreichbar:', e); }
+      all.forEach(line => { line.text = correctLine(line.text, line.confidence, vocab); });
+    }
+
+    // The optional cloud AI is independent from the local word correction and
+    // only receives lines which the user chose to replace. It never receives
+    // page images, coordinates, or the document itself.
+    let aiAttempted = false, aiCorrected = 0, aiError = '';
+    const aiTargets = all.filter(line => isSelectedForMode(line, o.mode));
+    if (typeof o.ai === 'function' && aiTargets.length) {
+      aiAttempted = true;
+      try {
+        const before = aiTargets.map(line => line.text);
+        const corrected = await o.ai(before);
+        if (!Array.isArray(corrected) || corrected.length !== before.length) {
+          throw new Error('Die KI hat nicht dieselbe Anzahl Textzeilen zurückgegeben.');
+        }
+        corrected.forEach((value, index) => {
+          if (typeof value !== 'string') return;
+          const candidate = value.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!candidate || candidate.length > Math.max(240, before[index].length * 2.5)) return;
+          if (candidate !== before[index]) aiCorrected++;
+          aiTargets[index].text = candidate;
+        });
+      } catch (error) {
+        aiError = String(error?.message || error || 'Unbekannter KI-Fehler').slice(0, 240);
+        console.warn('Schreibbot-KI-Korrektur nicht verfügbar; lokale Erkennung wird verwendet:', error);
       }
     }
+
     let done = 0, fixed = 0;
     const out = canvases.map((src, i) => {
       const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
       const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(src, 0, 0);
       for (const l of pages[i]) {
-        if (!(o.mode === 'all' || (o.mode === 'hand' && !l.printed) || (o.mode === 'print' && l.printed))) continue;
+        if (!isSelectedForMode(l, o.mode)) continue;
         const H = Math.max(8, l.bottom - l.top), W = l.right - l.left;
         const ink = eraseInk(ctx, l, Math.max(2, H * .06)) || '#1a1a1a';
         o.draw(ctx, l.text, l.left, l.bottom - H * .24, H * .8 * o.scale, ink, W * 1.05);
-        done++; if (l.original && l.original !== l.text) fixed++;
+        done++; if (l.original !== l.text) fixed++;
       }
       return c;
     });
     return {
       canvases: out, done, fixed, total: all.length, inputLines, rejectedLines,
-      handwritingCount, printedCount,
-      positioned: all.length
+      handwritingCount, printedCount, positioned: all.length,
+      aiAttempted, aiChecked: aiAttempted ? aiTargets.length : 0, aiCorrected, aiError,
+      correctedLineResults: pages.map(page => page.map(line => ({ ...line })))
     };
   }
 
@@ -257,7 +300,16 @@
       run.disabled = true; out.replaceChildren(); say('Arbeitsblatt wird in deiner Handschrift neu gesetzt …', 'working');
       try {
         const reviewed = applyReviewedText(last.result, $('handwritingImportText')?.value, last.canvases.length);
-        const res = await convert(last.canvases, reviewed.lineResults, { mode: $('hwWsMode').value, smart: $('hwWsSmart').checked, scale: (Number($('hwWsScale').value) || 100) / 100, draw: opts.drawHandwritingLine, known: opts.knownWords ? opts.knownWords() : [], ai: opts.aiCorrect });
+        const aiEnabled = !!$('hwWsAi')?.checked;
+        if (aiEnabled) say('Lokale Korrektur und KI-Prüfung der ausgewählten Textzeilen laufen …', 'working');
+        const res = await convert(last.canvases, reviewed.lineResults, {
+          mode: $('hwWsMode').value,
+          smart: $('hwWsSmart').checked,
+          scale: (Number($('hwWsScale').value) || 100) / 100,
+          draw: opts.drawHandwritingLine,
+          known: opts.knownWords ? opts.knownWords() : [],
+          ai: aiEnabled ? opts.aiCorrect : null
+        });
         if (!res.done) {
           if (!res.positioned) {
             say('Die Erkennung hat ' + (res.inputLines || 0) + ' Textzeile(n) geliefert, aber keine davon hat gültige Seitenpositionen. Bitte starte „Handschrift erkennen“ erneut. Bei einer PDF kann „Neuer Text“ den erkannten Text trotzdem übernehmen.', 'error');
@@ -282,7 +334,15 @@
         const tip = document.createElement('p'); tip.textContent = 'GoodNotes: Importieren → PDF · Samsung Notes: Hinzufügen → PDF';
         out.append(strip, bar, more, tip);
         const reviewInfo = reviewed.unalignedPages ? ' · ' + reviewed.unalignedPages + ' Seite(n) konnten wegen geänderter Zeilenumbrüche nicht positionsgenau übernommen werden' : ' · ' + reviewed.alignedLines + ' geprüfte Zeilen übernommen';
-        say(res.done + ' von ' + res.total + ' erkannten Zeilen umgewandelt (' + res.handwritingCount + ' Handschrift, ' + res.printedCount + ' Drucktext), ' + res.fixed + ' smart korrigiert' + reviewInfo + '. Bilder und der übrige Text blieben erhalten.', reviewed.unalignedPages ? 'working' : 'success');
+        if (res.aiAttempted && !res.aiError && !reviewed.unalignedPages && Array.isArray(res.correctedLineResults)) {
+          const correctedReview = res.correctedLineResults.map(page => page.map(line => line.text).join('\n')).join('\n\n\n');
+          const reviewField = $('handwritingImportText');
+          if (reviewField) reviewField.value = correctedReview;
+        }
+        const aiInfo = !res.aiAttempted ? '' : res.aiError
+          ? ' · KI nicht erreichbar (' + res.aiError + '); lokale Erkennung wurde weiterverwendet'
+          : ' · KI hat ' + res.aiCorrected + ' von ' + res.aiChecked + ' ausgewählten Zeile(n) korrigiert; Textkontrolle aktualisiert';
+        say(res.done + ' von ' + res.total + ' erkannten Zeilen umgewandelt (' + res.handwritingCount + ' Handschrift, ' + res.printedCount + ' Drucktext), ' + res.fixed + ' Zeile(n) korrigiert' + aiInfo + reviewInfo + '. Bilder und der übrige Text blieben erhalten.', res.aiError || reviewed.unalignedPages ? 'working' : 'success');
       } catch (e) { console.error(e); say(e?.message || 'Umwandlung fehlgeschlagen.', 'error'); }
       finally { run.disabled = !global.__schreibbotLastImport; }
     });
