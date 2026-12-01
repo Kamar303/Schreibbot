@@ -1,0 +1,105 @@
+/* Schreibbot Arcade – Hillside Racer + Tower Command */
+.newArcadePanel{margin-top:14px;padding:14px;border:1px solid #d6e3f1;border-radius:18px;background:linear-gradient(145deg,#f6fbff,#fff 55%,#f4fbf7)}
+.newArcadeHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.newArcadeHead h3{margin:2px 0 4px;font-size:22px;font-weight:950;letter-spacing:-.03em}.newArcadeHead p{margin:0;color:#627187;font-size:12px;line-height:1.55;max-width:740px}.newArcadeEyebrow{font-size:10px;font-weight:950;letter-spacing:.13em;text-transform:uppercase;color:#3866a3}
+.carGameStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:12px 0}.carStat{padding:9px 10px;border:1px solid #dce7f1;border-radius:12px;background:#fff;min-width:0}.carStat span{display:block;color:#6b7b90;font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.carStat strong{display:block;margin-top:3px;color:#18324e;font-size:clamp(15px,3vw,21px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.carCanvasWrap{overflow:hidden;border:1px solid #c8d9e8;border-radius:15px;background:#cbe9ff;box-shadow:0 7px 22px rgba(27,65,101,.08)}#carCanvas{display:block;width:100%;height:auto;aspect-ratio:1000/430;touch-action:pan-y}.carFuelBar{height:8px;margin-top:8px;overflow:hidden;border-radius:99px;background:#e6edf4}.carFuelBar>span{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,#159a66,#bbd84c);transition:width .15s}.carActionRow{display:flex;gap:8px;flex-wrap:wrap;margin:11px 0}.carActionRow button{flex:1 1 130px}.carTouchControls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:11px 0}.carPedal{min-height:76px;border-radius:15px;border:1px solid #c7d7e8;background:#fff;color:#203b58;font-weight:1000;font-size:16px;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 #dce5ef}.carPedal small{display:block;font-size:10px;font-weight:750;opacity:.72;margin-top:3px}.carPedal.isPressed{transform:translateY(3px);box-shadow:0 1px 0 #dce5ef;background:#e6f4ff}.carPedal.gas{background:linear-gradient(145deg,#e1f9ed,#f8fff8);border-color:#b9e5ca;color:#12613a;box-shadow:0 4px 0 #c6e8d2}.carPedal.brake{background:linear-gradient(145deg,#fff0e9,#fffafa);border-color:#f0cbbd;color:#9c381f;box-shadow:0 4px 0 #f1d8ce}.carGarageGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:8px;margin:9px 0}.carGarageItem{padding:10px;border:1px solid #dce6ef;border-radius:12px;background:#fff;color:#25364b;text-align:left}.carGarageItem strong{display:block;font-size:12px}.carGarageItem small{display:block;margin-top:4px;color:#6b788b;font-size:10px}.carGarageItem.selected{border-color:#4c94d5;background:#eff7ff;box-shadow:inset 0 0 0 1px #4c94d5}.carGarageItem.locked{opacity:.55}.carUpgradeGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}.carUpgrade{padding:10px;border:1px solid #dce5ef;border-radius:12px;background:#fff;color:#25364b;text-align:left;min-width:0}.carUpgrade strong{display:block;font-size:11px}.carUpgrade small{display:block;margin-top:4px;color:#6a788b;font-size:10px;line-height:1.4}.carUpgrade:disabled{opacity:.5}.carSection{margin-top:14px;padding:12px;border:1px solid #dce6f0;border-radius:14px;background:#ffffff}.carSection h4{margin:0 0 6px;font-size:15px;font-weight:950}.carSection p{margin:0 0 10px;color:#66758a;font-size:11px;line-height:1.5}.carLobbyGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.carLobbyGrid .onlineInput{box-sizing:border-box;width:100%;min-height:40px}.carGameStatus,.towerGameStatus{min-height:20px;margin-top:9px;color:#526477;font-size:11px;line-height:1.5;overflow-wrap:anywhere}.carGameStatus.error,.towerGameStatus.error{color:#ae302e}.carGameStatus.success,.towerGameStatus.success{color:#087443}.newGamePublicRooms{display:grid;gap:7px;margin-top:8px}.newGamePublicRooms .publicLobbyCard{margin:0}
+.towerGameStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}.towerStat{padding:9px 10px;border:1px solid #dce7f1;border-radius:12px;background:#fff;min-width:0}.towerStat span{display:block;color:#6b7b90;font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.towerStat strong{display:block;margin-top:3px;color:#18324e;font-size:16px;font-variant-numeric:tabular-nums}.towerBoardWrap{overflow:hidden;border:1px solid #cfdeed;border-radius:15px;background:linear-gradient(#edf8ff,#f7fbff);padding:4px}.towerBoard{display:block;width:100%;height:auto;min-height:245px;touch-action:manipulation}.towerPath{stroke:#9db6cc;stroke-width:7;stroke-linecap:round;opacity:.78}.towerPathGlow{stroke:#fff;stroke-width:2;stroke-dasharray:6 9;stroke-linecap:round;opacity:.8}.towerNode{cursor:pointer;outline:none}.towerNode circle.main{stroke:#fff;stroke-width:5;filter:drop-shadow(0 3px 4px rgba(24,52,80,.18))}.towerNode circle.ring{fill:none;stroke:#e6eef7;stroke-width:4}.towerNode.selected circle.ring{stroke:#f5b942;stroke-width:7}.towerNode text{font-family:system-ui,sans-serif;font-weight:950;fill:#fff;text-anchor:middle;dominant-baseline:middle;pointer-events:none}.towerNode .towerLevel{font-size:10px;fill:#25415c}.towerNode .towerCount{font-size:18px}.towerNode .towerLabel{font-size:10px;fill:#314a63}.towerMove{fill:#fff;stroke:#314f6b;stroke-width:2}.towerControlRow{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}.towerControlCard{padding:11px;border:1px solid #dce6f0;border-radius:12px;background:#fff}.towerControlCard label{display:block;margin-bottom:6px;color:#46566b;font-size:10px;font-weight:900}.towerControlCard input[type=range]{width:100%}.towerControlCard button{width:100%;margin-top:7px}.towerRankTable{display:grid;gap:6px;margin-top:8px}.towerRankRow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid #e1e9f1;border-radius:10px;background:#fff;font-size:11px}.towerRankRow strong{font-size:11px}.towerRankRow small{color:#6e7c90}.towerRankRow em{font-style:normal;font-weight:900;color:#315d8a;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.carGameStats{grid-template-columns:repeat(3,minmax(0,1fr))}.carUpgradeGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.carLobbyGrid{grid-template-columns:1fr}.towerGameStats{grid-template-columns:repeat(2,minmax(0,1fr))}.towerControlRow{grid-template-columns:1fr}.newArcadePanel{padding:11px}.carPedal{min-height:72px}}
+@media(prefers-reduced-motion:reduce){.carFuelBar>span{transition:none}.carPedal,.carGarageItem{transition:none}}
+
+.carSelectedLine,.carRaceOpponentLine,.towerCurrentState{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0;color:#526477;font-size:11px}.carSelectedLine strong,.towerCurrentState strong,.carRaceOpponentLine strong{color:#203b58}.carSelectedLine span{margin-left:auto;color:#7a8796}.carRaceRoom{margin-top:12px;padding:12px;border:1px solid #d5e2ed;border-radius:12px;background:#f8fbff}.carRaceRoom[hidden]{display:none!important}.carRaceRoom .roomCode{display:block;margin:3px 0 8px}.towerSendCountLabel{margin:5px 0;color:#49627a;font-size:11px;font-weight:850}.towerControlCard .onlineInput{box-sizing:border-box;width:100%;min-height:40px;padding:9px 10px}.towerControlCard .onlineInput:disabled{opacity:.55}.onlineGameTabsExtra{margin-top:6px}
+
+
+/* Shared synthesized sound settings for both arcade games. */
+.arcadeSoundControls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 12px;padding:10px 12px;border:1px solid #d5e2ef;border-radius:13px;background:rgba(255,255,255,.82);color:#516579;font-size:11px}.arcadeSoundToggle{min-height:38px;padding:8px 13px;border:1px solid #bed3e6;border-radius:10px;background:#edf6ff;color:#214d73;font-size:12px;font-weight:900;cursor:pointer}.arcadeSoundToggle[aria-pressed="false"]{background:#f1f3f5;color:#687584;border-color:#d6dde4}.arcadeSoundControls label{display:flex;align-items:center;gap:8px;font-weight:850}.arcadeSoundControls input[type=range]{width:118px;accent-color:#347eb7}.arcadeSoundControls>span{color:#718096;font-size:10px}
+@media(max-width:520px){.arcadeSoundControls{gap:8px}.arcadeSoundControls>span{flex-basis:100%}.arcadeSoundControls input[type=range]{width:104px}}
+
+/* v148 – in-canvas off-road controls and richer illustrated battlefield */
+.carGameStage{position:relative;overflow:hidden;border:1px solid #264a59;border-radius:20px;background:#78bde1;box-shadow:0 16px 42px rgba(15,48,64,.18);isolation:isolate}
+#carCanvas{display:block;width:100%;height:auto;aspect-ratio:2/1;touch-action:pan-y;background:#8fd0f1}
+.carHudTop{position:absolute;z-index:3;left:12px;right:12px;top:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none}
+.carHudMain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:calc(100% - 58px)}
+.carHudMain>div{min-width:76px;padding:8px 11px;border:1px solid rgba(255,255,255,.32);border-radius:12px;background:rgba(15,35,48,.72);box-shadow:0 5px 16px rgba(0,0,0,.14);backdrop-filter:blur(8px);color:#fff}
+.carHudMain small{display:block;color:#b8d5df;font-size:8px;letter-spacing:.13em;font-weight:950}
+.carHudMain strong{display:block;margin-top:3px;color:#fff;font-size:clamp(12px,2.1vw,19px);font-weight:1000;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1px 3px #1d3440}
+.carHudMain .carHudDiamond strong{color:#8df2ff}
+.carPauseButton{pointer-events:auto;display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border:1px solid rgba(255,255,255,.48);border-radius:14px;background:rgba(11,31,44,.78);color:#fff;font-size:19px;font-weight:1000;box-shadow:0 5px 14px rgba(0,0,0,.2);backdrop-filter:blur(8px);cursor:pointer}
+.carPauseButton:disabled{opacity:.42;cursor:default}
+.carFuelHud{position:absolute;z-index:3;left:14px;top:84px;display:flex;align-items:center;gap:9px;min-width:122px;padding:9px 11px;border:1px solid rgba(255,255,255,.34);border-radius:12px;background:rgba(15,35,48,.68);color:#fff;box-shadow:0 4px 13px rgba(0,0,0,.15);backdrop-filter:blur(8px)}
+.carFuelIcon{font-size:23px;filter:drop-shadow(0 1px 2px #142b35)}
+.carFuelHud small{display:block;color:#bad7df;font-size:8px;letter-spacing:.13em;font-weight:950}
+.carFuelHud strong{display:block;margin-top:3px;font-size:11px;font-variant-numeric:tabular-nums}
+.carFuelGauge{width:88px;height:7px;margin-top:4px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.22)}
+.carFuelGauge>span{display:block;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ff654d 0%,#ffcb49 40%,#83e39a 100%);box-shadow:0 0 7px rgba(151,255,170,.45);transition:width .15s}
+.carStageActions{position:absolute;z-index:5;left:50%;top:54%;display:flex;align-items:center;gap:9px;transform:translate(-50%,-50%)}
+.carStageActions[hidden]{display:none!important}
+.carMiniAction{min-height:36px;padding:8px 14px;border:1px solid rgba(255,255,255,.6);border-radius:11px;font-size:12px;font-weight:950;box-shadow:0 5px 15px rgba(0,0,0,.2);backdrop-filter:blur(8px)}
+.carTouchControls{position:absolute;z-index:4;left:14px;right:14px;bottom:13px;display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:0;pointer-events:none}
+.carPedal{pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:clamp(74px,12vw,112px);min-height:clamp(66px,10vw,90px);padding:7px 8px;border:2px solid rgba(255,255,255,.6);border-radius:18px;color:#fff;font-size:11px;line-height:1.05;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 7px 0 rgba(9,24,33,.25),0 10px 20px rgba(0,0,0,.18);backdrop-filter:blur(7px);transition:transform .08s,filter .08s}
+.carPedal .pedalIcon{display:grid;place-items:center;width:27px;height:24px;border:1px solid rgba(255,255,255,.52);border-radius:7px;background:rgba(255,255,255,.2);font-size:18px;font-weight:1000}
+.carPedal strong{font-size:12px;letter-spacing:.08em;font-weight:1000}
+.carPedal small{font-size:8px;letter-spacing:.12em;font-weight:850;opacity:.82}
+.carPedal.isPressed{transform:translateY(5px) scale(.98);filter:brightness(1.13);box-shadow:0 2px 0 rgba(9,24,33,.25),0 5px 10px rgba(0,0,0,.14)}
+.carPedal.gas{background:linear-gradient(145deg,rgba(31,157,94,.96),rgba(17,99,66,.96));border-color:#b8f5d0;color:#fff}
+.carPedal.brake{background:linear-gradient(145deg,rgba(220,80,54,.96),rgba(135,41,38,.96));border-color:#ffd0c1;color:#fff}
+.carPauseOverlay{position:absolute;z-index:8;inset:0;display:grid;place-items:center;padding:15px;background:rgba(7,22,32,.65);backdrop-filter:blur(8px)}
+.carPauseOverlay[hidden]{display:none!important}
+.carPauseCard{width:min(420px,94%);padding:20px;border:1px solid rgba(255,255,255,.58);border-radius:20px;background:linear-gradient(150deg,#f9fdff,#e8f4fa);box-shadow:0 20px 60px rgba(0,0,0,.3);color:#1a3649}
+.carPauseEyebrow{color:#477c9c;font-size:9px;font-weight:1000;letter-spacing:.18em}
+.carPauseCard h4{margin:5px 0 4px;font-size:25px;font-weight:1000}
+.carPauseCard p{margin:0 0 14px;color:#5e7481;font-size:11px;line-height:1.45}
+.carPauseSound{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 12px;padding:12px;border:1px solid #d5e4ec;border-radius:14px;background:#fff}
+.carPauseSound label{font-size:10px;font-weight:900;color:#4b6170}
+.carPauseSound label strong{margin-left:4px;color:#1c4158;font-variant-numeric:tabular-nums}
+.carPauseSound input[type=range]{grid-column:1/-1;width:100%;accent-color:#287eaa}
+.carPauseSound .arcadeSoundToggle{min-height:35px;padding:7px 9px;font-size:10px}
+.carPauseActions{display:flex;gap:8px;margin-top:13px}
+.carPauseActions button{flex:1;min-height:42px;border-radius:11px;font-size:12px;font-weight:950}
+.carGameStage .carTouchControls[hidden]{display:none!important}
+.carGameStage:has(.carPauseOverlay:not([hidden])) .carTouchControls{visibility:hidden}
+.towerBoardWrap{background:linear-gradient(150deg,#d9ebd0,#f1f0d7 55%,#c7dfc2);border:1px solid #9db9a1;padding:5px;box-shadow:inset 0 2px 9px rgba(255,255,255,.65),0 10px 26px rgba(34,75,47,.09)}
+.towerBoard{min-height:300px;touch-action:none;cursor:grab}
+.towerBoard:active{cursor:grabbing}
+.towerPathBase{stroke:#5a795b;stroke-width:22;stroke-linecap:round;opacity:.24}
+.towerPath{stroke:#c8b58c;stroke-width:13;stroke-linecap:round;opacity:1}
+.towerPathGlow{stroke:#fff4d5;stroke-width:2.5;stroke-dasharray:8 12;stroke-linecap:round;opacity:.96}
+.towerNode{cursor:grab;outline:none;transition:filter .12s}
+.towerNode:hover{filter:brightness(1.06)}
+.towerNode:focus .ring{stroke:#ffed9d;stroke-width:7}
+.towerNode .ring{fill:none;stroke:rgba(255,255,255,.4);stroke-width:3}
+.towerNode.selected .ring{stroke:#ffda4e;stroke-width:7;stroke-dasharray:8 5;filter:drop-shadow(0 0 5px rgba(255,212,59,.65))}
+.towerNode text{font-family:system-ui,sans-serif;font-weight:950;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.towerNode .towerCountBadge{fill:#fffdf1;stroke:#596b58;stroke-width:2}
+.towerNode .towerCount{fill:#243b35;font-size:15px;font-weight:1000}
+.towerNode .towerLevelBadge{fill:#fff2c4;stroke:#5e4b2d;stroke-width:2}
+.towerNode .towerLevel{fill:#4a3922;font-size:12px;font-weight:1000}
+.towerNode .towerLabel{fill:#183b2c;font-size:13px;font-weight:1000;paint-order:stroke;stroke:#f3f5dc;stroke-width:4px;stroke-linejoin:round}
+.towerMarchingTroops{filter:drop-shadow(0 2px 2px rgba(0,0,0,.24))}
+@media(max-width:620px){
+  .carHudTop{left:7px;right:7px;top:7px;gap:6px}
+  .carHudMain{gap:4px;max-width:calc(100% - 44px)}
+  .carHudMain>div{min-width:0;padding:6px 7px;border-radius:9px}
+  .carHudMain small{font-size:6px;letter-spacing:.08em}
+  .carHudMain strong{font-size:clamp(9px,2.7vw,13px)}
+  .carPauseButton{width:36px;height:36px;flex-basis:36px;border-radius:10px;font-size:15px}
+  .carFuelHud{top:55px;left:7px;gap:6px;min-width:98px;padding:6px 7px;border-radius:9px}
+  .carFuelIcon{font-size:17px}
+  .carFuelHud small{font-size:6px}
+  .carFuelGauge{width:66px;height:6px}
+  .carFuelHud strong{font-size:9px}
+  .carTouchControls{left:7px;right:7px;bottom:7px;gap:6px}
+  .carPedal{width:66px;min-height:58px;padding:5px;border-radius:13px}
+  .carPedal .pedalIcon{width:21px;height:18px;font-size:14px}
+  .carPedal strong{font-size:9px}
+  .carPedal small{font-size:6px}
+  .carPauseCard{padding:14px}
+  .carPauseCard h4{font-size:20px}
+  .carPauseSound{grid-template-columns:1fr;gap:7px}
+  .carPauseSound input[type=range]{grid-column:auto}
+  .towerBoard{min-height:230px}
+  .towerNode .towerLabel{font-size:11px}
+}
+
+/* Pedal artwork: metallic, ridged accelerator and brake plates. */
+.carPedal .pedalIcon{width:32px;height:34px;border:0;border-radius:4px;background:transparent;overflow:visible}
+.carPedal .pedalIcon svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.32))}
+@media(max-width:620px){.carPedal .pedalIcon{width:27px;height:29px}}
